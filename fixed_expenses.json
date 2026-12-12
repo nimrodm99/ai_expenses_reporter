@@ -1,0 +1,20 @@
+[
+  {
+    "merchant_name": "ועד בית",
+    "amount": 455.0,
+    "category": "Utilities & Bills",
+    "source": "קבוע (ללא אשראי)"
+  },
+  {
+    "merchant_name": "ביטוח בריאות משלים לכל המשפחה",
+    "amount": 612.0,
+    "category": "Insurance",
+    "source": "קבוע (ללא אשראי)"
+  },
+  {
+    "merchant_name": "ביטוח שיניים לנמרוד ולרעות",
+    "amount": 298.0,
+    "category": "Insurance",
+    "source": "קבוע (ללא אשראי)"
+  }
+]
