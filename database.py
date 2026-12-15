@@ -87,8 +87,69 @@ def get_connection(db_path: Path) -> sqlite3.Connection:
         """
     )
     conn.execute("CREATE INDEX IF NOT EXISTS idx_inc_month ON incomes(income_month)")
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS sent_reports (
+            month TEXT PRIMARY KEY,
+            subject TEXT NOT NULL,
+            html_body TEXT NOT NULL,
+            total_spend REAL NOT NULL,
+            total_income REAL NOT NULL,
+            net_savings REAL,
+            sent_at TEXT DEFAULT CURRENT_TIMESTAMP
+        )
+        """
+    )
     conn.commit()
     return conn
+
+
+def save_sent_report(
+    conn: sqlite3.Connection,
+    month: str,
+    subject: str,
+    html_body: str,
+    total_spend: float,
+    total_income: float = 0.0,
+    net_savings: float | None = None,
+) -> None:
+    """Persist the exact HTML report sent for a month so the PWA renders it identically."""
+    conn.execute(
+        """
+        INSERT INTO sent_reports (month, subject, html_body, total_spend, total_income, net_savings, sent_at)
+        VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+        ON CONFLICT(month) DO UPDATE SET
+            subject = excluded.subject,
+            html_body = excluded.html_body,
+            total_spend = excluded.total_spend,
+            total_income = excluded.total_income,
+            net_savings = excluded.net_savings,
+            sent_at = CURRENT_TIMESTAMP
+        """,
+        (month, subject, html_body, round(total_spend, 2), round(total_income, 2), net_savings),
+    )
+    conn.commit()
+
+
+def list_sent_reports(conn: sqlite3.Connection) -> list[dict[str, object]]:
+    """Return metadata for all months that have a saved/sent report, newest first."""
+    rows = conn.execute(
+        """
+        SELECT month, subject, total_spend, total_income, net_savings, sent_at
+        FROM sent_reports
+        ORDER BY month DESC
+        """
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_sent_report_html(conn: sqlite3.Connection, month: str) -> str | None:
+    """Return the stored HTML body for a specific month."""
+    row = conn.execute(
+        "SELECT html_body FROM sent_reports WHERE month = ?",
+        (month,),
+    ).fetchone()
+    return str(row["html_body"]) if row else None
 
 
 def insert_incomes(conn: sqlite3.Connection, incomes: Iterable[Income]) -> int:

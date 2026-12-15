@@ -20,6 +20,7 @@ from database import (
     get_monthly_report_data,
     insert_incomes,
     insert_transactions,
+    save_sent_report,
 )
 from ingestion import (
     ingest_directory,
@@ -190,6 +191,22 @@ def run_pipeline(
         subject=subject,
         html_body=html_report,
     )
+
+    # 5b. Archive exact sent HTML report for PWA viewing
+    conn = get_connection(db_path)
+    try:
+        save_sent_report(
+            conn,
+            month=report_month,
+            subject=subject,
+            html_body=html_report,
+            total_spend=report_data.total_spend,
+            total_income=report_data.total_income,
+            net_savings=report_data.net_savings,
+        )
+        logger.info("Archived sent report for %s in %s.", report_month, db_path.name)
+    finally:
+        conn.close()
 
     # 6. Move processed files only after successful run & email
     if ingested_files:

@@ -231,3 +231,27 @@ def test_income_ingestion_balance_and_recommendations(tmp_path: Path) -> None:
     assert "חיסכון חודשי נקי" in html_out
     assert "המלצות מתכנן כלכלת המשפחה" in html_out
     assert "מגמת תזרים — 12 חודשים אחרונים" in html_out
+
+
+def test_pwa_lists_and_renders_exact_sent_reports(tmp_path: Path) -> None:
+    from fastapi.testclient import TestClient
+
+    from database import save_sent_report
+    from pwa_app import create_app
+
+    db_path = tmp_path / "expenses.db"
+    conn = get_connection(db_path)
+    save_sent_report(conn, "2026-10", "דוח אוקטובר", "<html><body><h1>Report Oct</h1></body></html>", 1000.0, 2000.0, 1000.0)
+    save_sent_report(conn, "2026-11", "דוח נובמבר", "<html><body><h1>Report Nov</h1></body></html>", 1500.0, 2500.0, 1000.0)
+    conn.close()
+
+    client = TestClient(create_app(db_path))
+    assert client.get("/").status_code == 200
+    assert client.get("/manifest.json").json()["display"] == "standalone"
+    assert client.get("/sw.js").status_code == 200
+
+    reports = client.get("/api/reports").json()
+    assert [r["month"] for r in reports] == ["2026-11", "2026-10"]
+    assert "Report Nov" in client.get("/api/reports/2026-11/html").text
+    assert "Report Oct" in client.get("/api/reports/2026-10/html").text
+    assert client.get("/api/reports/2026-01/html").status_code == 404

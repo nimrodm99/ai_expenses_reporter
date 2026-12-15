@@ -3,4 +3,6 @@ openpyxl>=3.1.2
 xlrd>=2.0.1
 python-dotenv>=1.0.1
 google-genai>=1.0.0
+fastapi>=0.115.0
+uvicorn>=0.32.0
 pytest>=8.0.0
